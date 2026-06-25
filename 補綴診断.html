@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>お口の守護動物診断 | 補綴選択シミュレーター</title>
+    <style>
+        :root {
+            --primary: #007791;
+            --accent: #e67e22;
+            --bg: #f4f7f6;
+            --card: #ffffff;
+            --text: #333333;
+            --border: #d0dfeb;
+            --stage1: #e0f0f5;
+            --stage2: #fef5e7;
+            --stage3: #eafaf1;
+            --stage4: #fdf2f8;
+        }
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: var(--card);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            padding: 25px;
+            box-sizing: border-box;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .stage-badge {
+            display: inline-block;
+            font-size: 0.8rem;
+            font-weight: bold;
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        .header h1 {
+            font-size: 1.3rem;
+            color: var(--primary);
+            margin: 0 0 5px 0;
+        }
+        .progress-bar {
+            height: 6px;
+            background-color: #e0e0e0;
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress {
+            height: 100%;
+            width: 5%;
+            background-color: var(--primary);
+            transition: width 0.3s ease;
+        }
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            min-height: 50px;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .btn {
+            background-color: #f8fafc;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            padding: 15px 18px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            line-height: 1.4;
+        }
+        .btn:hover {
+            background-color: #f0f6fa;
+            border-color: var(--primary);
+        }
+        .footer-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 25px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        .btn-back {
+            background: none;
+            border: none;
+            color: #777;
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 0.9rem;
+        }
+        /* 結果画面の装飾 */
+        .result-card {
+            border: 2px solid #e0f0f5;
+            border-radius: 12px;
+            padding: 25px;
+            background-color: #fafdfd;
+        }
+        .animal-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .animal-emoji {
+            font-size: 3.5rem;
+        }
+        .treatment-proposal {
+            background-color: #eef7f9;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .proposal-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-top: 5px;
+        }
+        .price-text {
+            color: var(--accent);
+            font-weight: bold;
+            font-size: 0.95rem;
+            margin-top: 3px;
+        }
+        .advice-box {
+            background-color: #fffaf0;
+            border-left: 4px solid var(--accent);
+            padding: 18px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        .advice-header {
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+        .action-card {
+            background-color: #f0fdf4;
+            border: 1px dashed #22c55e;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #15803d;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <span class="stage-badge" id="stage-label">Stage 1</span>
+        <h1 id="stage-title">読込中...</h1>
+    </div>
+    
+    <div class="progress-bar">
+        <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- 診断画面 -->
+    <div id="quiz-area">
+        <div class="question-text" id="question-text">質問を読み込んでいます...</div>
+        <div class="options" id="options-area"></div>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="result-area" style="display: none;">
+        <div class="result-card">
+            <div class="animal-title">
+                <span class="animal-emoji" id="res-emoji">🐿️</span>
+                <span style="font-size:0.9rem; color:#666;" id="res-type-name">お買い物タイプ</span>
+                <span id="res-animal-name">キャラクター名</span>
+            </div>
+            
+            <div class="treatment-proposal">
+                <div style="font-size:0.8rem; color:#666;">あなたへのおすすめの治療選択</div>
+                <div class="proposal-name" id="res-treatment-name">治療法</div>
+                <div class="price-text" id="res-price">価格目安</div>
+            </div>
+
+            <div class="advice-box">
+                <div class="advice-header" id="res-advice-title">守護動物からのメッセージ</div>
+                <div id="res-advice-text">個別アドバイス</div>
+            </div>
+
+            <div class="action-card">
+                📸 この結果をスクリーンショットして、歯医者さんでのカウンセリング時に「これって私の口に合いますか？」と先生に見せてみてください！
+            </div>
+        </div>
+        <button class="btn" style="width: 100%; margin-top: 20px; text-align: center; background: var(--primary); color: white;" onclick="restartQuiz()">最初からやり直す</button>
+    </div>
+
+    <div class="footer-nav">
+        <button class="btn-back" id="back-btn" onclick="goPrevious()" style="visibility: hidden;">← 前に戻る</button>
+        <span style="font-size: 0.85rem; color: #888;" id="counter-label">1 / 20</span>
+    </div>
+</div>
+
+<script>
+    // 20問の質問データ
+    const questions = [
+        // Stage 1
+        { id: 1, stage: 1, sLabel: "Stage 1：あなたの取扱説明書", title: "価値観・性格診断", text: "Q1. 買い物をするとき、一番「買って良かった！」と快感を覚えるのは？", options: [
+            { text: "「これ、こんなに安いのに優秀！」という高コスパ品", score: { smart: 1 }, q1Type: 'smart' },
+            { text: "「高くてもやっぱり一生物は違う」という職人技の品", score: { quality: 1 }, q1Type: 'quality' },
+            { text: "「持っているだけでテンションが上がる」という美しいデザイン", score: { aesthetic: 1 }, q1Type: 'aesthetic' },
+            { text: "「無添加・オーガニック」など、体に優しい安心な品", score: { natural: 1 }, q1Type: 'natural' }
+        ]},
+        { id: 2, stage: 1, sLabel: "Stage 1：あなたの取扱説明書", title: "価値観・性格診断", text: "Q2. 美容、服、趣味など「自分磨き」への投資スタンスは？", options: [
+            { text: "毎月それなりに予算を確保して、妥協せず投資している", score: { aesthetic: 1 } },
+            { text: "必要最低限。実用性があれば十分", score: { smart: 1 } },
+            { text: "普段は節約するが、ここぞという時にはドカンと使う", score: { quality: 1 } }
+        ]},
+        { id: 3, stage: 1, sLabel: "Stage 1：あなたの取扱説明書", title: "価値観・性格診断", text: "Q3. ぶっちゃけ、周りの人から「どう見られているか（見た目）」は気になる？", options: [
+            { text: "かなり気になる（第一印象を良くしたい）", score: { aesthetic: 1 } },
+            { text: "そこそこ気になる（マナーとして）", score: { smart: 1 } },
+            { text: "あまり気にしない（自分が良ければOK）", score: { quality: 1 } }
+        ]},
+        { id: 4, stage: 1, sLabel: "Stage 1：あなたの取扱説明書", title: "価値観・性格診断", text: "Q4. 医療や病院に対して、普段どんなイメージを持っていますか？", options: [
+            { text: "日本の保険診療は優秀だから、保険 of 十分", score: { smart: 1 } },
+            { text: "多少高くても、最新・最良の医療を受けたい", score: { quality: 1 } },
+            { text: "薬や金属など、体に入れるものは極力ナチュラルにしたい", score: { natural: 1 } }
+        ]},
+        { id: 5, stage: 1, sLabel: "Stage 1：あなたの取扱説明書", title: "価値観・性格診断", text: "Q5. 友人から言われるあなたの性格、一番近いのは？", options: [
+            { text: "しっかり者で現実的（無駄が嫌い）", score: { smart: 1 } },
+            { text: "美意識が高くておしゃれ（こだわり派）", score: { aesthetic: 1 } },
+            { text: "本質を見抜くのが得意（本物志向）", score: { quality: 1 } },
+            { text: "穏やかで自然体（健康志向）", score: { natural: 1 } }
+        ]},
+        // Stage 2
+        { id: 6, stage: 2, sLabel: "Stage 2：お口のカルテ", title: "臨床的アプローチ", text: "Q6. 今回治療する予定の場所は、鏡を見たときにどのくらい目立ちますか？", options: [
+            { text: "前歯（思いっきり笑うと一番に目立つ）", action: { part: 'front' } },
+            { text: "横の奥歯（笑ったときや、会話中にチラッと見える）", action: { part: 'premolar' } },
+            { text: "奥の奥の歯（大口を開けない限り、ほぼ見えない）", action: { part: 'molar' } },
+            { text: "複数本の歯が繋がっている、または抜けている場所", action: { part: 'bridge' } }
+        ]},
+        { id: 7, stage: 2, sLabel: "Stage 2：お口のカルテ", title: "臨床的アプローチ", text: "Q7. その歯は、今どんな状態と言われていますか？", options: [
+            { text: "小さな虫歯（部分的に削って詰める：インレー）", action: { category: 'inlay' } },
+            { text: "大きな虫歯（神経を取った、または全体をすっぽり被せる：クラウン）", action: { category: 'crown' } },
+            { text: "過去に治療した銀歯やプラスチックのやり直し", action: { category: 'crown' } }, 
+            { text: "これから抜く、またはすでに抜けている（ブリッジなどが必要）", action: { category: 'bridge' } }
+        ]},
+        { id: 8, stage: 2, sLabel: "Stage 2：お口のカルテ", title: "臨床的アプローチ", text: "Q8. 過去の歯医者さんでの治療で、一番「後悔・ガッカリ」したことは？", options: [
+            { text: "「すぐ虫歯が再発してやり直しになったこと」", score: { quality: 1 } },
+            { text: "「銀歯が目立って、笑うときに口を隠すようになったこと」", score: { aesthetic: 1 } },
+            { text: "「思っていたより治療費が高くてお財布が痛かったこと」", score: { smart: 1 } },
+            { text: "特にない、または初めての大きな治療", score: {} }
+        ]},
+        { id: 9, stage: 2, sLabel: "Stage 2：お口のカルテ", title: "臨床的アプローチ", text: "Q9. 歯医者さんに通うこと自体、ぶっちゃけどう思う？", options: [
+            { text: "大嫌い・できれば人生で行きたくない", score: { smart: 1 } },
+            { text: "面倒だけど、悪化させたくないから渋々行く", score: {} },
+            { text: "定期検診も欠かさない、お口のケアは好きな方", score: { natural: 1 } }
+        ]},
+        { id: 10, stage: 2, sLabel: "Stage 2：お口のカルテ", title: "臨床的アプローチ", text: "Q10. 今回の治療で「これだけは絶対に避けたい！」と思うストレスは？", options: [
+            { text: "見た目のコンプレックス（銀歯や変色）", score: { aesthetic: 1 } },
+            { text: "予想外の高額な出費", score: { smart: 1 } },
+            { text: "治療の痛みや、何度も通う時間的ロス", score: { quality: 1 } },
+            { text: "金属アレルギーなど、将来の健康被害", score: { natural: 1 } }
+        ]},
+        // Stage 3
+        { id: 11, stage: 3, sLabel: "Stage 3：お口のサバイバル環境", title: "機能・リスク診断", text: "Q11. 朝起きたとき「顎が疲れている」と感じたり、家族から「歯ぎしり」を指摘されたことは？", options: [
+            { text: "よくある・指摘されたことがある", score: { force_risk: 1 } },
+            { text: "たまにある気がする", score: {} },
+            { text: "全くない", score: {} }
+        ]},
+        { id: 12, stage: 3, sLabel: "Stage 3：お口のサバイバル環境", title: "機能・リスク診断", text: "Q12. 仕事中やスマホを見ている時、無意識に「上の歯と下の歯」を噛み締めていませんか？", options: [
+            { text: "ハッと気づくと、いつも噛み締めている（食いしばり癖あり）", score: { force_risk: 1 } },
+            { text: "たまに強張っていることがある", score: {} },
+            { text: "常にリラックスして歯が離れている", score: {} }
+        ]},
+        { id: 13, stage: 3, sLabel: "Stage 3：お口のサバイバル環境", title: "機能・リスク診断", text: "Q13. 固い食べ物（せんべい、ナッツ、氷、お肉など）は好きですか？", options: [
+            { text: "大好き！バリバリガシガシ食べたい", score: { force_risk: 1 } },
+            { text: "普通。特に固いものばかり好まない", score: {} },
+            { text: "柔らかいものが好き。顎が疲れやすい", score: {} }
+        ]},
+        { id: 14, stage: 3, sLabel: "Stage 3：お口のサバイバル環境", title: "機能・リスク診断", text: "Q14. 毎日の歯磨き習慣について、一番近いものは？", options: [
+            { text: "歯ブラシだけでササッと済ませがち", score: { smart: 1 } },
+            { text: "歯ブラシでしっかり時間をかけて磨く", score: { quality: 1 } },
+            { text: "糸ようじ（フロス）や歯間ブラシもセットで必ず使う", score: { natural: 1 } }
+        ]},
+        { id: 15, stage: 3, sLabel: "Stage 3：お口のサバイバル環境", title: "機能・リスク診断", text: "Q15. 普段、コーヒー・紅茶・ワインをよく飲む、またはタバコを吸いますか？", options: [
+            { text: "毎日欠かさず摂取する（着色が気になる）", score: { aesthetic: 1 } },
+            { text: "たまに楽しむ程度", score: {} },
+            { text: "ほとんど、または一切摂取しない", score: {} }
+        ]},
+        // Stage 4
+        { id: 16, stage: 4, sLabel: "Stage 4：未来へのタイムカプセル", title: "投資意識・優先度", text: "Q16. 5年後、10年後のあなた自身の「健康状態」に対する意識は？", options: [
+            { text: "今からしっかり投資して、若々しく健康でありたい", score: { quality: 1, natural: 1 } },
+            { text: "平均並みに健康であれば、特別な投資はしなくていい", score: { smart: 1 } },
+            { text: "あまり先のことは考えず、今を楽しく生きたい", score: {} }
+        ]},
+        { id: 17, stage: 4, sLabel: "Stage 4：未来へのタイムカプセル", title: "投資意識・優先度", text: "Q17. 「高いけど10年持つもの」と「安いけど3年ごとに買い換えるもの」、どっちが心理的に楽？", options: [
+            { text: "10年持つもの（最初に払って後を楽にしたい）", score: { quality: 1 } },
+            { text: "3年で買い替えるもの（初期費用を抑えて、その都度考えたい）", score: { smart: 1 } }
+        ]},
+        { id: 18, stage: 4, sLabel: "Stage 4：未来へのタイムカプセル", title: "投資意識・優先度", text: "Q18. スマホの画面がバキバキに割れたら、あなたならどうする？", options: [
+            { text: "すぐに正規店で綺麗に修理する、または買い替える", score: { aesthetic: 1 } },
+            { text: "多少見づらくても、動くならそのまま使い続ける", score: { smart: 1 } },
+            { text: "非正規の安い修理屋さんを探して安く直す", score: { smart: 1 } }
+        ]},
+        { id: 19, stage: 4, sLabel: "Stage 4：未来へのタイムカプセル", title: "投資意識・優先度", text: "Q19. もし歯医者さんで「体にすごく良い、長持ちする自費治療」を提案されたらどう思う？", options: [
+            { text: "「売り込まれてる…？」と警戒して、ちょっと引いてしまう", score: { smart: 1 } },
+            { text: "デメリット・メリットを納得いくまで説明してくれれば検討したい", score: { quality: 1 } },
+            { text: "良いものがあるなら、むしろ最初から教えてほしい！", score: { quality: 1, aesthetic: 1 } }
+        ]},
+        { id: 20, stage: 4, sLabel: "Stage 4：未来へのタイムカプセル", title: "投資意識・優先度", text: "Q20. あなたの体の中で、「歯の健康や美しさ」の優先順位は10点満点中、何点くらいですか？", options: [
+            { text: "9〜10点：人生の最優先投資！（一生美味しいものを食べたいし、健康の源だから一番大切にしたい）", tier: 'high' },
+            { text: "6〜8点：それなりに大事。（悪くしたくないし、見た目もマナーとして綺麗に保ちたい）", tier: 'mid' },
+            { text: "3〜5点：痛くなければOK！（歯にお金をかけるなら、他の趣味や日々の生活費に回したい）", tier: 'min' }
+        ]}
+    ];
+
+    // キャラクター別基本データ
+    const animalCharacters = {
+        // ハイエンドクラス (Q20: 9-10)
+        "smart_high": { name: "ガチ運用の投資家リス", emoji: "🐿️", typeName: "堅実スマート × ハイエンド" },
+        "quality_high": { name: "究極の目利きフクロウ", emoji: "🦉", typeName: "本質クオリティ × ハイエンド" },
+        "aesthetic_high": { name: "魅せる美のカリスマクジャク", emoji: "🦚", typeName: "美意識インフル × ハイエンド" },
+        "natural_high": { name: "厳選ピュアな野生シカ", emoji: "🦌", typeName: "ナチュラルオーガニック × ハイエンド" },
+        // ミドルクラス (Q20: 6-8)
+        "smart_mid": { name: "やりくり上手のちゃっかりタヌキ", emoji: "🦝", typeName: "堅実スマート × ミドル" },
+        "quality_mid": { name: "損したくない手堅いカメ", emoji: "🐢", typeName: "本質クオリティ × ミドル" },
+        "aesthetic_mid": { name: "お洒落大好きなきらきらウサギ", emoji: "🐰", typeName: "美意識インフル × ミドル" },
+        "natural_mid": { name: "自然体が一番のゆるふわヒツジ", emoji: "🐑", typeName: "ナチュラルオーガニック × ミドル" },
+        // ミニマルクラス (Q20: 3-5)
+        "smart_min": { name: "コスパ最強ミニマルハムスター", emoji: "🐹", typeName: "堅実スマート × ミニマル" },
+        "quality_min": { name: "頑丈さ命のよろいサイ", emoji: "🦏", typeName: "本質クオリティ × ミニマル" },
+        "aesthetic_min": { name: "身だしなみバッチリ効率派のネコ", emoji: "🐱", typeName: "美意識インフル × ミニマル" },
+        "natural_min": { name: "マイペースな省エネコアラ", emoji: "🐨", typeName: "ナチュラルオーガニック × ミニマル" }
+    };
+
+    let currentIdx = 0;
+    let scores = { smart: 0, quality: 0, aesthetic: 0, natural: 0 };
+    let forceRiskCount = 0; // 歯ぎしり等リスクカウンタ
+    let q1TypeSelection = 'smart'; // 同点時の優先判定用タイブレーカー
+    let selectedTier = 'mid'; // Q20で決定される熱量
+
+    let clinicalState = {
+        part: 'molar',      // 部位
+        category: 'crown'   // インレー/クラウン/ブリッジ
+    };
+
+    let answerHistory = [];
+
+    function startQuiz() {
+        currentIdx = 0;
+        scores = { smart: 0, quality: 0, aesthetic: 0, natural: 0 };
+        forceRiskCount = 0;
+        q1TypeSelection = 'smart';
+        selectedTier = 'mid';
+        clinicalState = { part: 'molar', category: 'crown' };
+        answerHistory = [];
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentIdx];
+        
+        // ヘッダー背景をステージ別カラーに簡易変更
+        const badge = document.getElementById('stage-label');
+        badge.innerText = q.sLabel;
+        document.getElementById('stage-title').innerText = q.title;
+        document.getElementById('counter-label').innerText = `${currentIdx + 1} / 20`;
+        
+        // プログレス
+        const percent = ((currentIdx + 1) / questions.length) * 100;
+        document.getElementById('progress').style.width = `${percent}%`;
+
+        // 質問テキストと選択肢
+        document.getElementById('question-text').innerText = q.text;
+        const optArea = document.getElementById('options-area');
+        optArea.innerHTML = '';
+
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.innerText = opt.text;
+            btn.onclick = () => selectOption(opt);
+            optArea.appendChild(btn);
+        });
+
+        // 戻るボタンの表示
+        const backBtn = document.getElementById('back-btn');
+        if (currentIdx > 0) {
+            backBtn.style.visibility = 'visible';
+        } else {
+            backBtn.style.visibility = 'hidden';
+        }
+    }
+
+    function selectOption(opt) {
+        // スコア加算
+        if (opt.score) {
+            for (let k in opt.score) {
+                if (k === 'force_risk') {
+                    forceRiskCount += opt.score[k];
+                } else {
+                    scores[k] += opt.score[k];
+                }
+            }
+        }
+        // Q1優先権の保存
+        if (opt.q1Type) {
+            q1TypeSelection = opt.q1Type;
+        }
+        // Q6-Q7の臨床的分岐
+        if (opt.action) {
+            if (opt.action.part) clinicalState.part = opt.action.part;
+            if (opt.action.category) clinicalState.category = opt.action.category;
+        }
+        // Q20のTier確定
+        if (opt.tier) {
+            selectedTier = opt.tier;
+        }
+
+        // 戻り用履歴の退避
+        answerHistory.push({
+            scores: { ...scores },
+            forceRiskCount,
+            selectedTier,
+            clinicalState: { ...clinicalState }
+        });
+
+        currentIdx++;
+        if (currentIdx < questions.length) {
+            showQuestion();
+        } else {
+            generateDiagnosis();
+        }
+    }
+
+    function goPrevious() {
+        if (currentIdx > 0) {
+            currentIdx--;
+            answerHistory.pop();
+            if (currentIdx === 0) {
+                scores = { smart: 0, quality: 0, aesthetic: 0, natural: 0 };
+                forceRiskCount = 0;
+                selectedTier = 'mid';
+                clinicalState = { part: 'molar', category: 'crown' };
+            } else {
+                const prev = answerHistory[currentIdx - 1];
+                scores = { ...prev.scores };
+                forceRiskCount = prev.forceRiskCount;
+                selectedTier = prev.selectedTier;
+                clinicalState = { ...prev.clinicalState };
+            }
+            showQuestion();
+        }
+    }
+
+    function generateDiagnosis() {
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('result-area').style.display = 'block';
+        document.getElementById('back-btn').style.visibility = 'hidden';
+        
+        // 1. 最多スコアの判定（Q1タイブレーク処理）
+        let maxScore = -1;
+        let baseCharacter = 'smart';
+        const types = ['smart', 'quality', 'aesthetic', 'natural'];
+        
+        types.forEach(t => {
+            if (scores[t] > maxScore) {
+                maxScore = scores[t];
+                baseCharacter = t;
+            } else if (scores[t] === maxScore) {
+                // Q1で選んだ方を優先するタイブレーク
+                if (q1TypeSelection === t) {
+                    baseCharacter = t;
+                }
+            }
+        });
+
+        // 2. 動物キーの合成 (例: smart_high)
+        const animalKey = `${baseCharacter}_${selectedTier}`;
+        const animal = animalCharacters[animalKey] || animalCharacters["smart_mid"];
+
+        // 3. 各動物×お悩み×部位別の提案ロジック
+        let finalProposal = { name: "", price: "", advice: "" };
+        const hasForceRisk = forceRiskCount >= 1; // Stage 3で高負荷選択があったか
+
+        // 部位・治療カテゴリ判定
+        const isMolar = clinicalState.part === 'molar' || clinicalState.part === 'premolar';
+        const isBridge = clinicalState.category === 'bridge' || clinicalState.part === 'bridge';
+
+        if (isBridge) {
+            // ブリッジ治療の提案
+            if (selectedTier === 'high') {
+                finalProposal.name = "超高強度フルジルコニアブリッジ";
+                finalProposal.price = "自費：約24万〜36万円前後（目安）";
+                finalProposal.advice = `「初期費用はかかっても一番得する選択」を理解できる【${animal.name}】のあなた。ブリッジは支えになる歯にものすごく強い負担がかかるため、たわんで壊れない「ジルコニア」が一番合理的です。最高の予防インフラ投資となります。`;
+            } else if (selectedTier === 'mid') {
+                finalProposal.name = "保険適用 または 部分ジルコニアブリッジ";
+                finalProposal.price = "保険: 約1.5万〜3万円 / 自費: 部分セラミック応相談";
+                finalProposal.advice = `バランス感覚に優れた【${animal.name}】のあなたには、保険診療での修復をベースにしつつ、笑ったときにギラギラ目立ちやすい部分だけ自費のセラミック等を組み合わせる『賢い天秤スタイル』がぴったり。お財布と心をいじめない選択を。`;
+            } else {
+                finalProposal.name = "保険適用 メタル（銀歯）ブリッジ";
+                finalProposal.price = "保険適用：約1.2万〜2万円前後（3割負担目安）";
+                finalProposal.advice = `「噛めれば100点！」と割り切れる【${animal.name}】のあなた。日本の保険制度はこれもしっかりカバーしています。銀色の金属製ですが強度は十分タフです。無理に高い自費を勧められても聞き流し、予算を守って保険でしっかり治しましょう！`;
+            }
+        } else if (clinicalState.category === 'inlay') {
+            // 詰め物（インレー）
+            if (selectedTier === 'high') {
+                if (hasForceRisk && isMolar) {
+                    finalProposal.name = "ゴールド（金） または フルジルコニアインレー";
+                    finalProposal.price = "自費：約5万〜8万円前後（目安）";
+                    finalProposal.advice = `【${animal.name}】のあなた。歯ぎしりや食いしばりの自覚が少しあるようです。セラミック素材は噛む力で破折するリスクがあるため、絶対に割れないジルコニア、もしくは自分の歯に一番馴染んですり減りにくいゴールド（金歯）が、あなたの将来を守る最高の投資です。`;
+                } else {
+                    finalProposal.name = "e-maxセラミックインレー";
+                    finalProposal.price = "自費：約4万〜6万円前後（目安）";
+                    finalProposal.advice = `「何度もやり直したくない、一生物のこだわり」を持つ【${animal.name}】のあなた。分子レベルで歯と一体化して隙間ができないe-maxが最良のパートナーです。見た目の白さはもちろん、極めて虫歯になりにくい環境を整えられます。`;
+                }
+            } else if (selectedTier === 'mid') {
+                finalProposal.name = "保険の白いインレー（CAD/CAM等）または e-max（部分検討）";
+                finalProposal.price = "保険：約3,000円〜 / 自費：約4万円〜";
+                finalProposal.advice = `ちゃっかりと全体のバランスを見定める【${animal.name}】のあなた。目立つ部分であれば保険で白くできるCAD/CAM冠・インレーを選択肢に入れましょう。少しだけ頑張ってお口の安心を買うなら部分的なe-maxにステップアップすると後悔がありません。`;
+            } else {
+                finalProposal.name = "保険の銀インレー または 保険の白い詰め物";
+                finalProposal.price = "保険適用：約2,000〜4,000円（目安）";
+                finalProposal.advice = `「お財布最優先」で割り切れる【${animal.name}】のあなた。今回は堂々と保険治療を指定して問題ありません！銀色の見た目になりますが、強度は申し分なし。ただ、銀は汚れを吸着しやすいので、これからの丁寧なハミガキでカバーしていきましょう！`;
+            }
+        } else {
+            // 被せ物（クラウン）
+            if (selectedTier === 'high') {
+                if (hasForceRisk && isMolar) {
+                    finalProposal.name = "フルジルコニアクラウン ＋ 夜間用マウスピース";
+                    finalProposal.price = "自費（被せ物）：約8万〜12万円前後（目安）";
+                    finalProposal.advice = `高いお口の意識を持つ【${animal.name}】のあなたですが、寝ている間の噛み締め・歯ぎしりにより歯が壊れる大きな負荷がかかっています。ダイヤモンド並の強度で絶対に割れないフルジルコニアをセットし、夜間は保険でマウスピースを作ってガードするのが、最強のお口防衛策です。`;
+                } else {
+                    finalProposal.name = "高透過性オールセラミッククラウン（e-max）";
+                    finalProposal.price = "自費：約10万〜18万円前後（目安）";
+                    finalProposal.advice = `お口の中に最高峰の美しさと健康を求める【${animal.name}】のあなた。天然の歯と見分けがつかない圧倒的な白さ、歯茎に金属の溶け出しがないノンメタルセラミックが、今後のあなたの魅力と若々しいピンク色の歯茎を保ち続けます。`;
+                }
+            } else if (selectedTier === 'mid') {
+                finalProposal.name = "保険の白い被せ物（CAD/CAM冠） または ジルコニア";
+                finalProposal.price = "保険：約6,000〜9,000円 / 自費：約8万円〜";
+                finalProposal.advice = `上品な「ちょうどいい良質」を選び出せる【${animal.name}】のあなた。手前の奥歯なら、保険適用の白い歯（CAD/CAM）でも及第点の白さが得られます。割れるリスクを回避しつつ、自然な笑顔を作りたい場合は、手の届くジルコニアを検討すると安心です。`;
+            } else {
+                finalProposal.name = "保険の銀歯（FMC） または 保険の白い歯";
+                finalProposal.price = "保険適用：約4,000〜6,000円前後（目安）";
+                finalProposal.advice = `「お金をかけるなら、別の楽しみに回したい」という【${animal.name}】のあなた、それで正解です！無理な自費の勧誘は断り、今回は保険の治療一択でいきましょう。見えない奥歯なら安くて丈夫な銀歯で十分。お財布を守りながら、笑顔でおいしいご飯を食べましょう！`;
+            }
+        }
+
+        // 画面に適用
+        document.getElementById('res-emoji').innerText = animal.emoji;
+        document.getElementById('res-type-name').innerText = animal.typeName;
+        document.getElementById('res-animal-name').innerText = `『${animal.name}』`;
+        document.getElementById('res-treatment-name').innerText = finalProposal.name;
+        document.getElementById('res-price').innerText = finalProposal.price;
+        document.getElementById('res-advice-text').innerText = finalProposal.advice;
+    }
+
+    function restartQuiz() {
+        document.getElementById('quiz-area').style.display = 'block';
+        document.getElementById('result-area').style.display = 'none';
+        document.getElementById('back-btn').style.visibility = 'visible';
+        startQuiz();
+    }
+
+    // 起動
+    startQuiz();
+</script>
+
+</body>
+</html>
